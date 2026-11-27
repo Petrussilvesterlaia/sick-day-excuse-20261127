@@ -29,6 +29,22 @@ def validate(line):
     return None
 
 
+def verify_written(path, expected):
+    """Read back the file at path and confirm it matches expected exactly.
+
+    Returns an error string when the file is missing, unreadable, or
+    differs from the expected bytes; otherwise returns None.
+    """
+    try:
+        with open(path, "rb") as handle:
+            written = handle.read()
+    except OSError as exc:
+        return "could not read back %s: %s" % (path, exc)
+    if written != expected.encode("utf-8"):
+        return "written file differs from expected entry (%d bytes on disk)" % len(written)
+    return None
+
+
 def main():
     error = validate(ENTRY)
     if error is not None:
@@ -39,6 +55,10 @@ def main():
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(ENTRY)
+    error = verify_written(path, ENTRY)
+    if error is not None:
+        print("verification failed: %s" % error, file=sys.stderr)
+        return 2
     return 0
 
 
